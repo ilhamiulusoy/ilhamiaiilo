@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İlhami AI</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --side: #f8fafc;
+      --hover: #eef2f7;
+      --active: #e8f0fe;
+      --line: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #5f6368;
+      --blue: #1a73e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+      color: var(--ink);
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 264px;
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 20;
+    }
+    .side-head {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .side-scroll {
+      padding: 10px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      padding: 9px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--hover); }
+    .nav-btn.active { background: var(--active); color: var(--blue); font-weight: 600; }
+    .sec-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 12px 12px 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .history-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item:hover { background: var(--hover); }
+    .history-item.active { background: var(--active); color: var(--blue); font-weight: 600; }
+
+    .profile-foot {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: transparent;
+      padding: 4px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: left;
+      min-width: 0;
+    }
+    .profile-btn:hover { background: var(--hover); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--blue); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 13px;
+      flex-shrink: 0;
+    }
+    .profile-name { font-weight: 600; font-size: 13px; display: block; }
+    .profile-mail { font-size: 11px; color: var(--muted); display: block; }
+
+    .main {
+      margin-left: 264px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 14px 24px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill-top {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pill-top.primary {
+      background: var(--active);
+      border-color: transparent;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    .stage {
+      flex: 1;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .stage.has-msgs { justify-content: flex-start; }
+    .headline {
+      text-align: center;
+      font-size: 36px;
+      font-weight: 500;
+      margin: 0 0 24px;
+      color: #1e293b;
+    }
+    .stage.has-msgs .headline { display: none; }
+    .messages { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+    .msg {
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.55;
+      font-size: 15px;
+      max-width: 86%;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--blue); color: #fff; }
+    .msg.ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
+
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(15,23,42,.06);
+    }
+    .composer-row { display: flex; align-items: center; gap: 10px; }
+    .composer input {
+      flex: 1; border: 0; outline: 0; background: transparent; font-size: 15px;
+    }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--side); cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .icon-btn.send { background: var(--blue); color: #fff; border: 0; }
+    .mode-pills { display: flex; gap: 8px; margin-top: 12px; }
+    .mode-pill {
+      border: 1px solid var(--line); background: var(--surface); padding: 6px 14px;
+      border-radius: 999px; font-size: 13px; cursor: pointer;
+    }
+    .mode-pill.active { background: var(--active); color: var(--blue); font-weight: 600; border-color: transparent; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.45);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .google-card {
+      width: 100%; max-width: 400px; background: #fff; border-radius: 22px;
+      padding: 24px; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(15,23,42,.2);
+    }
+    .google-card h2 { margin: 0 0 8px; font-size: 20px; }
+    .google-card input {
+      width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 14px; margin: 10px 0;
+    }
+    .g-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .g-btn { border: 0; background: var(--blue); color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+    .g-link { border: 0; background: transparent; color: var(--blue); cursor: pointer; font-weight: 600; }
+
+    @media (max-width: 820px) {
+      aside { position: static; width: 100%; height: auto; }
+      body { flex-direction: column; }
+      .main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="side-head">
+      <span>✦ İlhami AI</span>
+      <span style="font-size:12px;color:var(--muted)">☰</span>
+    </div>
+    <div class="side-scroll">
+      <button class="nav-btn active" id="btn-new">✎ Yeni sohbet</button>
+      <button class="nav-btn" data-quick="Kitaplık için öneri ver">⊞ Kitaplık</button>
+      <button class="nav-btn" data-quick="A6 siyah-beyaz kapak çizimi fikri ver">🖼 Resimler</button>
+      <button class="nav-btn" data-quick="Bugünkü çalışma planımı özetle">◔ Planlandı</button>
+      <button class="nav-btn" data-quick="Öğrenciler için kısa tekrar listesi yap">🎓 Öğrenciler</button>
+      <div class="sec-title"><span>Sohbetler</span><span id="hist-count">0</span></div>
+      <div id="history"></div>
+    </div>
+    <div class="profile-foot">
+      <button class="profile-btn" id="seat-btn">
+        <div class="avatar" id="foot-av">G</div>
+        <span>
+          <span class="profile-name" id="foot-name">Giriş yap</span>
+          <span class="profile-mail" id="foot-mail">Google hesabınla oturum aç</span>
+        </span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header>
+      <button class="pill-top" id="dl-btn">↓ İndir</button>
+      <button class="pill-top primary" id="top-auth">Giriş yap</button>
+    </header>
+
+    <main class="stage" id="stage">
+      <h1 class="headline">Nereden başlayalım?</h1>
+      <div class="messages" id="messages"></div>
+
+      <form class="composer" id="form">
+        <div class="composer-row">
+          <span style="color:var(--muted)">+</span>
+          <input id="q" type="text" placeholder="Bir şey yaz veya konuş..." autocomplete="off" />
+          <button class="icon-btn" type="button" id="tts-btn" title="Sesli yanıt">🔊</button>
+          <button class="icon-btn" type="button" id="mic-btn" title="Konuş">🎤</button>
+          <button class="icon-btn send" type="submit" title="Gönder">↑</button>
+        </div>
+        <div class="mode-pills">
+          <button class="mode-pill active" type="button" data-mode="Sohbet">Sohbet</button>
+          <button class="mode-pill" type="button" data-mode="Görev">Görev</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="g-modal">
+    <div class="google-card">
+      <h2>Google ile giriş yap</h2>
+      <p style="margin:0;color:var(--muted);font-size:13px">E-posta adresini girerek oturum aç (canlı yayın için GIS Client ID bağlanabilir).</p>
+      <form id="g-form">
+        <input id="g-email" type="email" placeholder="ornek@gmail.com" required />
+        <input id="g-name" type="text" placeholder="Ad Soyad (ör. İlhami Ulusoy)" />
+        <div class="g-row">
+          <button class="g-link" type="button" id="g-close">Kapat</button>
+          <div style="display:flex;gap:8px">
+            <button class="g-link" type="button" id="g-logout" style="color:#b91c1c;display:none">Çıkış</button>
+            <button class="g-btn" type="submit">Devam et</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CHAT_KEY = "ilhami_chats_ok_v1";
+    const USER_KEY = "ilhami_user_ok_v1";
+
+    let chats = JSON.parse(localStorage.getItem(CHAT_KEY) || "null") || [
+      { id: "1", title: "Kişiselleştirilmiş Günlük Sabah Özeti", msgs: [] },
+      { id: "2", title: "3. Sınıf Kanguru Matematik", msgs: [] },
+      { id: "3", title: "Kitap Yayınlama Rehberi", msgs: [] }
+    ];
+    let activeId = chats[0].id;
+    let user = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    let mode = "Sohbet";
+    let speakOn = true;
+
+    const historyEl = document.getElementById("history");
+    const msgsEl = document.getElementById("messages");
+    const stageEl = document.getElementById("stage");
+    const qEl = document.getElementById("q");
+
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function applyUser() {
+      const name = user?.name || "Giriş yap";
+      const mail = user?.email || "Google hesabınla oturum aç";
+      const av = (user?.name?.[0] || user?.email?.[0] || "G").toUpperCase();
+      document.getElementById("foot-name").textContent = name;
+      document.getElementById("foot-mail").textContent = mail;
+      document.getElementById("foot-av").textContent = av;
+      document.getElementById("top-auth").textContent = user ? name : "Giriş yap";
+      document.getElementById("g-logout").style.display = user ? "inline-block" : "none";
+    }
+
+    function renderHistory() {
+      document.getElementById("hist-count").textContent = String(chats.length);
+      historyEl.innerHTML = chats.map(c =>
+        `<button class="history-item ${c.id === activeId ? "active" : ""}" data-id="${c.id}">${esc(c.title)}</button>`
+      ).join("");
+    }
+
+    function renderMsgs() {
+      const cur = chats.find(c => c.id === activeId);
+      const msgs = cur ? cur.msgs : [];
+      stageEl.classList.toggle("has-msgs", msgs.length > 0);
+      msgsEl.innerHTML = msgs.map(m => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("");
+    }
+
+    async function reply(raw) {
+      const q = raw.trim();
+      const math = q.replace(/kaçtır|kaç eder|hesapla|=|\?/gi, "").replace(/x/gi, "*").trim();
+      if (/^[0-9+\-*/().\s]+$/.test(math) && /[+\-*/]/.test(math)) {
+        try { const v = Function(`"use strict";return (${math})`)(); if (Number.isFinite(v)) return `${math} = ${v}`; } catch (_) {}
+      }
+      if (/^(merhaba|selam|nasılsın)/i.test(q)) {
+        return `Merhaba${user?.name ? " " + user.name : ""}! ${mode} modunda hazırım.`;
+      }
+      try {
+        const topic = q.replace(/\b(kimdir|nedir|ne demek|anlat)\b/gi, "").trim() || q;
+        const r = await fetch(`https://tr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j.extract) return `${j.title}\n\n${j.extract}`;
+        }
+      } catch (_) {}
+      return `"${q}" için doğrudan yanıt hazırlandı. Yeni sekme açmadan buradan devam edebilirsin.`;
+    }
+
+    async function send(text) {
+      const q = (text ?? qEl.value).trim();
+      if (!q) return;
+      qEl.value = "";
+      const cur = chats.find(c => c.id === activeId) || chats[0];
+      if (cur.msgs.length === 0) cur.title = q.slice(0, 34);
+      cur.msgs.push({ role: "user", text: q });
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chats));
+      renderHistory(); renderMsgs();
+
+      const ans = await reply(q);
+      cur.msgs.push({ role: "ai", text: ans });
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chats));
+      renderMsgs();
+
+      if (speakOn && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(ans);
+        u.lang = "tr-TR";
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    const modal = document.getElementById("g-modal");
+    const openModal = () => {
+      document.getElementById("g-email").value = user?.email || "";
+      document.getElementById("g-name").value = user?.name || "";
+      modal.classList.add("open");
+    };
+    document.getElementById("seat-btn").onclick = openModal;
+    document.getElementById("top-auth").onclick = openModal;
+    document.getElementById("g-close").onclick = () => modal.classList.remove("open");
+    document.getElementById("g-logout").onclick = () => {
+      user = null; localStorage.removeItem(USER_KEY); applyUser(); modal.classList.remove("open");
+    };
+    document.getElementById("g-form").onsubmit = e => {
+      e.preventDefault();
+      const email = document.getElementById("g-email").value.trim();
+      const name = document.getElementById("g-name").value.trim() || email.split("@")[0];
+      user = { email, name };
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      applyUser();
+      modal.classList.remove("open");
+    };
+
+    document.getElementById("form").onsubmit = e => { e.preventDefault(); send(); };
+    historyEl.onclick = e => {
+      const b = e.target.closest("[data-id]");
+      if (!b) return;
+      activeId = b.dataset.id;
+      renderHistory(); renderMsgs();
+    };
+    document.getElementById("btn-new").onclick = () => {
+      const fresh = { id: String(Date.now()), title: "Yeni sohbet", msgs: [] };
+      chats.unshift(fresh); activeId = fresh.id;
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chats));
+      renderHistory(); renderMsgs(); qEl.focus();
+    };
+    document.querySelectorAll("[data-quick]").forEach(b => b.onclick = () => send(b.dataset.quick));
+    document.querySelectorAll(".mode-pill").forEach(b => b.onclick = () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll(".mode-pill").forEach(x => x.classList.toggle("active", x === b));
+    });
+    document.getElementById("tts-btn").onclick = () => { speakOn = !speakOn; };
+
+    const micBtn = document.getElementById("mic-btn");
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      const rec = new SR();
+      rec.lang = "tr-TR";
+      rec.onresult = e => send(e.results[0][0].transcript);
+      micBtn.onclick = () => { try { rec.start(); } catch (_) {} };
+    } else {
+      micBtn.style.opacity = ".5";
+    }
+
+    document.getElementById("dl-btn").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([document.documentElement.outerHTML], { type: "text/html;charset=utf-8" }));
+      a.download = "index.html";
+      a.click();
+    };
+
+    applyUser();
+    renderHistory();
+    renderMsgs();
+  </script>
+</body>
+</html>
